@@ -1,5 +1,5 @@
 // Dockit service worker. Change VERSION whenever you upload a new index.html.
-const VERSION = 'dockit-v1.6.7';
+const VERSION = 'dockit-v1.6.8';
 const SHELL = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'icon-dark-192.png', 'icon-dark-512.png', 'apple-touch-icon.png', 'privacy.html', 'terms.html'];
 
 self.addEventListener('install', e => {
@@ -18,17 +18,6 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-
-  // Fonts: use saved copy, refresh in background
-  if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
-    e.respondWith(
-      caches.open(VERSION).then(c => c.match(req).then(hit => {
-        const net = fetch(req).then(r => { c.put(req, r.clone()); return r; }).catch(() => hit);
-        return hit || net;
-      }))
-    );
-    return;
-  }
 
   if (url.origin !== location.origin) return;
 
