@@ -1,6 +1,11 @@
 name: android-apk
 on:
   workflow_dispatch:
+    inputs:
+      version:
+        description: "App version shown to people, for example 1.4.1"
+        required: true
+        default: "1.4.1"
 permissions:
   contents: write
 jobs:
@@ -143,6 +148,8 @@ jobs:
           $IM -size 96x96 xc:none -fill white -draw "roundrectangle 36,10 60,86 6,6" -draw "roundrectangle 10,36 86,60 6,6" PNG32:$R/drawable/ic_stat_dockit.png
           sed -i 's|</style>|    <item name="android:statusBarColor">#3d3a3a</item>\n    <item name="android:navigationBarColor">#3d3a3a</item>\n</style>|g' $R/values/styles.xml
       - name: Permissions, links and version
+        env:
+          VER: ${{ github.event.inputs.version }}
         run: |
           python3 - <<'PY'
           p = "android/app/src/main/AndroidManifest.xml"
@@ -168,7 +175,8 @@ jobs:
           open(p, "w", encoding="utf-8").write(s)
           PY
           RUN=${{ github.run_number }}
-          sed -i "s/versionCode 1/versionCode $RUN/; s/versionName \"1.0\"/versionName \"1.0.$RUN\"/" android/app/build.gradle
+          case "$VER" in ''|*[!0-9.]*) echo "::error::Version must look like 1.4.1"; exit 1;; esac
+          sed -i "s/versionCode 1/versionCode $RUN/; s/versionName \"1.0\"/versionName \"$VER\"/" android/app/build.gradle
       - name: Release signing key
         env:
           KS: ${{ secrets.KEYSTORE_BASE64 }}
@@ -222,5 +230,6 @@ jobs:
       - name: Publish the APK
         env:
           GH_TOKEN: ${{ github.token }}
+          VER: ${{ github.event.inputs.version }}
         run: |
-          gh release create "v${{ github.run_number }}" dockit.apk --title "Dockit app v${{ github.run_number }}" --notes "Android app build ${{ github.run_number }}" --latest
+          gh release create "v${VER}-build${{ github.run_number }}" dockit.apk --title "Dockit app ${VER}" --notes "Version ${VER} (build ${{ github.run_number }})" --latest
